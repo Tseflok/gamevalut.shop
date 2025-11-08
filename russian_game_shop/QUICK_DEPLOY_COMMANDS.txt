@@ -1,0 +1,230 @@
+# GameVault 服务器部署快速命令
+# 域名: scgame777.com
+# 服务器: AWS EC2
+
+# ============================================
+# 第一步：创建 .env 文件
+# ============================================
+
+# 进入项目目录
+cd /var/www/gamevault/russian_game_shop
+
+# 创建 .env 文件（复制下面的内容）
+sudo tee .env > /dev/null <<'EOF'
+DATABASE_URL=mysql://root:GameVault2024!Secure@db:3306/gamevault
+JWT_SECRET=REPLACE_WITH_RANDOM_STRING_GENERATED_BELOW
+VITE_APP_TITLE=GameVault
+VITE_APP_LOGO=https://scgame777.com/logo.png
+VITE_FRONTEND_URL=https://scgame777.com
+OAUTH_SERVER_URL=https://api.manus.im
+VITE_OAUTH_PORTAL_URL=https://manus.im/oauth
+VITE_APP_ID=
+OWNER_OPEN_ID=
+OWNER_NAME=Admin
+NAPS_MER_CODE=
+NAPS_PRIVATE_KEY=
+NAPS_PUBLIC_KEY=
+NAPS_API_URL=https://domainname/api/sandbox
+BUILT_IN_FORGE_API_URL=https://api.manus.im
+BUILT_IN_FORGE_API_KEY=
+VITE_FRONTEND_FORGE_API_KEY=
+VITE_FRONTEND_FORGE_API_URL=https://api.manus.im
+VITE_ANALYTICS_ENDPOINT=
+VITE_ANALYTICS_WEBSITE_ID=
+EOF
+
+# 生成随机JWT密钥并更新
+JWT_SECRET=$(openssl rand -base64 32)
+sudo sed -i "s|JWT_SECRET=.*|JWT_SECRET=$JWT_SECRET|" .env
+
+echo "✓ .env 文件已创建"
+
+# ============================================
+# 第二步：处理端口冲突
+# ============================================
+
+# 检查80端口占用情况
+sudo netstat -tuln | grep :80
+
+# 选项A：停止现有nginx（如果不需要）
+sudo docker stop nginx
+sudo docker rm nginx
+
+# 选项B：修改GameVault使用8080端口
+# sudo nano docker-compose.yml
+# 将 nginx 服务的端口改为:
+#   ports:
+#     - "8080:80"
+#     - "8443:443"
+
+# ============================================
+# 第三步：启动服务
+# ============================================
+
+cd /var/www/gamevault/russian_game_shop
+
+# 使用 docker compose（新版本，无连字符）
+sudo docker compose up -d --build
+
+# 或使用 docker-compose（旧版本，有连字符）
+# sudo docker-compose up -d --build
+
+# 查看启动日志
+sudo docker compose logs -f
+
+# 按 Ctrl+C 退出日志查看
+
+# ============================================
+# 第四步：检查服务状态
+# ============================================
+
+# 查看所有容器状态
+sudo docker compose ps
+
+# 应该看到3个容器都是 "Up" 状态:
+# - russian_game_shop-app-1
+# - russian_game_shop-db-1
+# - russian_game_shop-nginx-1
+
+# ============================================
+# 第五步：初始化数据库
+# ============================================
+
+# 进入应用容器
+sudo docker compose exec app sh
+
+# 在容器内执行:
+pnpm db:push
+
+# 运行种子数据（可选，添加示例产品）
+node seed-data.mjs
+
+# 退出容器
+exit
+
+# ============================================
+# 第六步：测试访问
+# ============================================
+
+# 测试本地访问
+curl http://localhost:3000
+
+# 如果使用8080端口
+curl http://localhost:8080
+
+# 在浏览器访问
+# http://服务器IP:3000
+# 或
+# http://服务器IP:8080
+
+# ============================================
+# 第七步：配置域名（可选）
+# ============================================
+
+# 1. 在域名DNS设置中添加A记录:
+#    scgame777.com -> 服务器IP
+#    www.scgame777.com -> 服务器IP
+
+# 2. 等待DNS生效（10分钟-48小时）
+
+# 3. 测试域名解析
+ping scgame777.com
+
+# ============================================
+# 第八步：配置SSL证书（可选）
+# ============================================
+
+# 安装certbot
+sudo yum install -y certbot
+
+# 停止nginx容器（临时）
+sudo docker compose stop nginx
+
+# 获取SSL证书
+sudo certbot certonly --standalone -d scgame777.com -d www.scgame777.com
+
+# 证书位置:
+# /etc/letsencrypt/live/scgame777.com/fullchain.pem
+# /etc/letsencrypt/live/scgame777.com/privkey.pem
+
+# 修改docker-compose.yml挂载证书
+sudo nano docker-compose.yml
+
+# 在 nginx 服务下添加:
+#   volumes:
+#     - ./nginx.conf:/etc/nginx/nginx.conf:ro
+#     - /etc/letsencrypt:/etc/letsencrypt:ro
+
+# 重启nginx
+sudo docker compose restart nginx
+
+# ============================================
+# 常用运维命令
+# ============================================
+
+# 查看所有容器
+sudo docker compose ps
+
+# 查看日志
+sudo docker compose logs app
+sudo docker compose logs nginx
+sudo docker compose logs db
+
+# 实时查看日志
+sudo docker compose logs -f
+
+# 重启服务
+sudo docker compose restart
+
+# 停止服务
+sudo docker compose down
+
+# 启动服务
+sudo docker compose up -d
+
+# 重新构建并启动
+sudo docker compose up -d --build
+
+# 进入容器
+sudo docker compose exec app sh
+sudo docker compose exec db mysql -u root -p
+
+# 备份数据库
+sudo docker compose exec db mysqldump -u root -pGameVault2024!Secure gamevault > backup.sql
+
+# ============================================
+# 故障排查
+# ============================================
+
+# 问题1: 容器无法启动
+sudo docker compose logs app
+
+# 问题2: 数据库连接失败
+sudo docker compose logs db
+sudo docker compose exec db mysql -u root -p
+
+# 问题3: 端口被占用
+sudo netstat -tuln | grep :80
+sudo netstat -tuln | grep :3000
+
+# 问题4: 权限问题
+sudo chown -R ec2-user:ec2-user /var/www/gamevault/russian_game_shop
+
+# 问题5: 防火墙阻止
+sudo firewall-cmd --list-all
+sudo firewall-cmd --permanent --add-port=80/tcp
+sudo firewall-cmd --permanent --add-port=443/tcp
+sudo firewall-cmd --permanent --add-port=8080/tcp
+sudo firewall-cmd --reload
+
+# ============================================
+# 完成！
+# ============================================
+
+# 访问网站:
+# http://服务器IP:3000
+# 或
+# http://scgame777.com
+
+# 管理员登录后访问:
+# http://scgame777.com/admin

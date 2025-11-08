@@ -1,0 +1,55 @@
+# GameVault 环境变量配置
+# 请将此文件重命名为 .env 并修改相应的值
+
+# ============================================
+# 数据库配置
+# ============================================
+# 重要：请修改数据库密码！
+DATABASE_URL=mysql://root:CHANGE_THIS_PASSWORD@db:3306/gamevault
+
+# ============================================
+# JWT 密钥（用于用户会话）
+# ============================================
+# 重要：请生成随机密钥！
+# 生成命令: openssl rand -base64 32
+JWT_SECRET=CHANGE_THIS_TO_RANDOM_STRING
+
+# ============================================
+# 应用配置
+# ============================================
+VITE_APP_TITLE=GameVault
+VITE_APP_LOGO=https://scgame777.com/logo.png
+VITE_FRONTEND_URL=https://scgame777.com
+
+# ============================================
+# OAuth 配置（Manus认证系统）
+# ============================================
+# 如果不使用Manus OAuth，可以注释掉这些
+OAUTH_SERVER_URL=https://api.manus.im
+VITE_OAUTH_PORTAL_URL=https://manus.im/oauth
+VITE_APP_ID=your_app_id_here
+OWNER_OPEN_ID=your_owner_openid
+OWNER_NAME=Admin
+
+# ============================================
+# NAPS 支付系统配置
+# ============================================
+# 获得商户号后填写，暂时可以留空
+NAPS_MER_CODE=
+NAPS_PRIVATE_KEY=
+NAPS_PUBLIC_KEY=
+NAPS_API_URL=https://domainname/api/sandbox
+
+# ============================================
+# Manus 内置服务（可选）
+# ============================================
+BUILT_IN_FORGE_API_URL=https://api.manus.im
+BUILT_IN_FORGE_API_KEY=
+VITE_FRONTEND_FORGE_API_KEY=
+VITE_FRONTEND_FORGE_API_URL=https://api.manus.im
+
+# ============================================
+# 分析统计（可选）
+# ============================================
+VITE_ANALYTICS_ENDPOINT=
+VITE_ANALYTICS_WEBSITE_ID=

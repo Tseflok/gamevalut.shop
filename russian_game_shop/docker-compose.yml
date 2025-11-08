@@ -1,0 +1,60 @@
+# GameVault Docker Compose Configuration
+# 域名: gamevalut.shop
+# 部署方式: 宝塔Docker管理器
+# 数据库: Docker内置MySQL
+
+version: '3.8'
+
+services:
+  # MySQL数据库
+  db:
+    image: mysql:8.0
+    container_name: gamevalut_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: GameVault2024Secure!
+      MYSQL_DATABASE: gamevault
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - gamevalut_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pGameVault2024Secure!"]
+      timeout: 20s
+      retries: 10
+      interval: 10s
+
+  # Web应用
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gamevalut_app
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - gamevalut_network
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  db_data:
+    driver: local
+
+networks:
+  gamevalut_network:
+    driver: bridge
